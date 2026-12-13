@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小學題目解題建議程式</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --ink:#1f2937; --muted:#5b6776;
+    --primary:#2f6fd6; --primary-dark:#2358ad; --line:#d9e1ec;
+    --ok:#1e8a4c; --ok-bg:#e8f7ee; --part:#b26a00; --part-bg:#fff4e0;
+    --bad:#c0392b; --bad-bg:#fdecea; --info:#2358ad; --info-bg:#eaf1fc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans CJK TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    font-size:18px;line-height:1.6}
+  header{background:linear-gradient(135deg,#2f6fd6,#4f8ff0);color:#fff;padding:22px 16px}
+  header .wrap{max-width:980px;margin:0 auto}
+  header h1{margin:0;font-size:30px}
+  header p{margin:6px 0 0;opacity:.95}
+  main{max-width:980px;margin:0 auto;padding:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0;
+    box-shadow:0 2px 8px rgba(30,60,110,.06)}
+  .card h2{margin:0 0 12px;font-size:22px;display:flex;align-items:center;gap:10px}
+  .step{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--primary);color:#fff;
+    align-items:center;justify-content:center;font-size:18px;flex:none}
+  .field{margin:14px 0}
+  .field > label, .label{display:block;font-weight:700;margin-bottom:8px}
+  .hint{color:var(--muted);font-size:15px;font-weight:400}
+  .choices{display:flex;flex-wrap:wrap;gap:10px}
+  .choices button{min-height:52px;min-width:84px;padding:8px 18px;font-size:18px;border-radius:12px;
+    border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit}
+  .choices button:hover{border-color:var(--primary)}
+  .choices button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+  .choices button:disabled{opacity:.45;cursor:not-allowed}
+  .choices button:focus-visible, .btn:focus-visible, textarea:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+  .lock-note{margin-top:8px;padding:8px 12px;background:var(--info-bg);border-radius:10px;color:var(--info);font-size:16px}
+  select{min-height:52px;font-size:18px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);
+    background:#fff;font-family:inherit;width:100%;max-width:420px}
+  textarea{width:100%;min-height:92px;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);
+    font-family:inherit;resize:vertical;background:#fff}
+  #student{min-height:120px}
+  .examples{display:flex;flex-wrap:wrap;gap:10px}
+  .examples button{min-height:48px;padding:8px 14px;border-radius:999px;border:2px dashed #9bb4dc;background:#f6f9ff;
+    font-size:16px;cursor:pointer;font-family:inherit;color:#23406e}
+  .examples button:hover{background:#eaf1fc}
+  .tag{display:inline-block;font-size:13px;background:#ffe9b3;color:#7a5200;border-radius:6px;padding:0 6px;margin-right:6px;font-weight:700}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+  .btn{min-height:56px;padding:10px 26px;font-size:20px;border-radius:14px;border:0;cursor:pointer;font-family:inherit;font-weight:700}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-dark)}
+  .btn-ghost{background:#fff;border:2px solid var(--line);color:var(--ink)}
+  .error{color:var(--bad);font-weight:700;margin-top:8px}
+  .result-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:10px}
+  .badge{display:inline-block;padding:6px 18px;border-radius:999px;font-size:24px;font-weight:800}
+  .badge.correct{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok)}
+  .badge.partial{background:var(--part-bg);color:var(--part);border:2px solid var(--part)}
+  .badge.wrong{background:var(--bad-bg);color:var(--bad);border:2px solid var(--bad)}
+  .badge.essay{background:var(--info-bg);color:var(--info);border:2px solid var(--info)}
+  .meta{color:var(--muted);font-size:16px}
+  .block{border-radius:12px;padding:12px 16px;margin:12px 0}
+  .block h3{margin:0 0 6px;font-size:19px}
+  .block.praise{background:var(--ok-bg)}
+  .block.problem{background:var(--bad-bg)}
+  .block.tips{background:#fffbea}
+  .block.steps{background:var(--info-bg)}
+  .block.ref{background:#f3f4f6}
+  .block ul, .block ol{margin:4px 0 0;padding-left:26px}
+  .block li{margin:6px 0}
+  .improve{list-style:none;padding-left:0 !important;counter-reset:imp}
+  .improve li{counter-increment:imp;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+  .improve li::before{content:counter(imp) ". ";font-weight:800;color:var(--primary)}
+  .improve .ex{display:block;margin-top:4px;color:#3b4a5c;background:#f6f9ff;border-left:4px solid #9bb4dc;padding:4px 10px;border-radius:6px}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+  .stat{background:#f3f4f6;border-radius:10px;padding:6px 12px;font-size:16px}
+  .essay-text{white-space:pre-wrap;background:#fafafa;border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+  .disclaimer{color:var(--muted);font-size:15px;margin-top:10px}
+  footer{max-width:980px;margin:0 auto;padding:8px 16px 30px;color:var(--muted);font-size:15px}
+  .hidden{display:none !important}
+  @media (max-width:600px){ body{font-size:17px} header h1{font-size:25px} .card{padding:14px} }
+  @media print{
+    body{background:#fff;font-size:13pt}
+    header{background:#fff;color:#000;padding:0 0 8px;border-bottom:2px solid #000}
+    .no-print, .actions{display:none !important}
+    .card{box-shadow:none;border:0;padding:6px 0}
+    main{padding:0}
+    .improve li, .block{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>📘 小學題目解題建議程式</h1>
+    <p>輸入題目、參考答案和學生答案，程式會檢查答案，並按年級提供適合的建議。毋須上網，資料不會傳送到任何地方。</p>
+  </div>
+</header>
+
+<main>
+  <section class="card no-print" aria-labelledby="s1">
+    <h2 id="s1"><span class="step">1</span>選擇年級、科目和題型</h2>
+
+    <div class="field">
+      <span class="label" id="lbl-grade">年級</span>
+      <div class="choices" role="group" aria-labelledby="lbl-grade" id="grade-group"></div>
+    </div>
+
+    <div class="field">
+      <span class="label" id="lbl-subject">科目</span>
+      <div class="choices" role="group" aria-labelledby="lbl-subject" id="subject-group"></div>
+    </div>
+
+    <div class="field">
+      <span class="label" id="lbl-lang">教授語言（建議所用的語言）</span>
+      <div class="choices" role="group" aria-labelledby="lbl-lang" id="lang-group"></div>
+      <div class="lock-note" id="lang-note" aria-live="polite"></div>
+    </div>
+
+    <div class="field">
+      <label for="qtype">題型</label>
+      <select id="qtype">
+        <option value="auto">自動判斷</option>
+        <option value="objective">選擇題／填充</option>
+        <option value="calc">計算題</option>
+        <option value="short">短答題</option>
+        <option value="essay">文章</option>
+      </select>
+      <div class="hint">不確定時可選「自動判斷」，程式會按科目和答案內容判斷題型。</div>
+    </div>
+  </section>
+
+  <section class="card no-print" aria-labelledby="s2">
+    <h2 id="s2"><span class="step">2</span>輸入題目和答案</h2>
+
+    <div class="field">
+      <span class="label">示例 <span class="hint">（只是示範，按一下會自動填入，可再修改）</span></span>
+      <div class="examples" id="examples"></div>
+    </div>
+
+    <div class="field">
+      <label for="question">題目 <span class="hint">（可選填）</span></label>
+      <textarea id="question" placeholder="例如：一盒餅乾有 12 塊，小明吃了 6 塊，吃了幾分之幾？"></textarea>
+    </div>
+    <div class="field">
+      <label for="reference">參考答案 <span class="hint" id="ref-hint">（多個可接受的答案可用 ／ ； | 或換行分隔；文章題可不填）</span></label>
+      <textarea id="reference" placeholder="例如：1/2"></textarea>
+    </div>
+    <div class="field">
+      <label for="student">學生答案 <span class="hint" id="stu-hint">（文章題請貼上學生的文章）</span></label>
+      <textarea id="student" placeholder="例如：0.5"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="check-btn" type="button">✅ 檢查答案</button>
+      <button class="btn btn-ghost" id="clear-btn" type="button">清除</button>
+    </div>
+    <div class="error hidden" id="error" role="alert"></div>
+  </section>
+
+  <section class="card hidden" id="result" aria-live="polite" aria-labelledby="s3">
+    <h2 id="s3"><span class="step no-print">3</span>檢查結果和建議</h2>
+    <div id="result-body"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="print-btn" type="button">🖨️ 列印結果</button>
+    </div>
+  </section>
+</main>
+
+<footer class="no-print">
+  自動檢查只供老師和家長參考，最終判斷請以老師的專業意見為準。字數指引只是「建議參考」，並非官方標準。
+</footer>
+
+<script>
+"use strict";
+/* =====================================================================
+ * 小學題目解題建議程式 — 全部邏輯都在這個檔案內，毋須網絡或 API 金鑰。
+ * ===================================================================== */
+
+/* ---------- 可修改的設定表 ---------- */
+
+// 文章字數「建議參考」（不是官方標準）。min = 建議最少，max = 建議最多。
+// 中文以「字」（漢字）計，英文以「詞」（words）計。可按需要修改。
+const LENGTH_GUIDE = {
+  zh: { 1:{min:20,max:60}, 2:{min:40,max:100}, 3:{min:80,max:150}, 4:{min:120,max:250}, 5:{min:200,max:350}, 6:{min:300,max:450} },
+  en: { 1:{min:10,max:30}, 2:{min:20,max:50},  3:{min:40,max:80},  4:{min:60,max:120},  5:{min:80,max:150},  6:{min:100,max:200} }
+};
+
+// 一句句子多長算「太長」（中間沒有標點分隔）。中文以字計，英文以詞計。
+const LONG_SENTENCE = {
+  zh: { 1:15, 2:18, 3:22, 4:28, 5:35, 6:40 },
+  en: { 1:8,  2:10, 3:12, 4:15, 5:20, 6:22 }
+};
+
+// 常見錯別字（只收錄可靠、不會誤改正確字詞的例子）。格式：[錯, 正]
+const COMMON_TYPOS_ZH = [
+  ["己經","已經"], ["因該","應該"], ["在見","再見"], ["工課","功課"], ["以經","已經"],
+  ["一股作氣","一鼓作氣"], ["再接再勵","再接再厲"], ["迫不急待","迫不及待"], ["走頭無路","走投無路"],
+  ["變本加利","變本加厲"], ["甘敗下風","甘拜下風"], ["按步就班","按部就班"], ["直接了當","直截了當"],
+  ["不能自已","不能自己"], ["世外桃園","世外桃源"], ["一愁莫展","一籌莫展"], ["名符其實","名副其實"],
+  ["談笑風聲","談笑風生"], ["穿流不息","川流不息"]
+];
+// 英文常見拼錯字（可靠例子）
+const COMMON_TYPOS_EN = {
+  becuase:"because", becasue:"because", freind:"friend", freinds:"friends", recieve:"receive",
+  tommorow:"tomorrow", tommorrow:"tomorrow", alot:"a lot", teh:"the", wierd:"weird", beleive:"believe",
+  occured:"occurred", untill:"until", wich:"which", diffrent:"different", beautifull:"beautiful",
+  finaly:"finally", realy:"really", writting:"writing", studing:"studying", thier:"their",
+  happend:"happened", intresting:"interesting", favrite:"favourite", famliy:"family"
+};
+
+/* ---------- 基本資料 ---------- */
+const GRADES = [1,2,3,4,5,6];
+const GRADE_NAMES = {1:"小一",2:"小二",3:"小三",4:"小四",5:"小五",6:"小六"};
+const GRADE_NAMES_EN = {1:"Primary 1",2:"Primary 2",3:"Primary 3",4:"Primary 4",5:"Primary 5",6:"Primary 6"};
+const SUBJECTS = [
+  {id:"chi", zh:"中文"}, {id:"eng", zh:"英文"}, {id:"math", zh:"數學"}, {id:"gs", zh:"常識"}, {id:"other", zh:"其他"}
+];
+const SUBJECT_NAMES_EN = {chi:"Chinese", eng:"English", math:"Maths", gs:"General Studies", other:"Other"};
+const TYPE_NAMES = {objective:"選擇題／填充", calc:"計算題", short:"短答題", essay:"文章"};
+const TYPE_NAMES_EN = {objective:"Multiple choice / fill-in", calc:"Calculation", short:"Short answer", essay:"Writing"};
+
+const state = { grade:3, subject:"math", lang:"zh", otherLang:"zh" };
+
+/* ---------- 文字工具 ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+// 全形轉半形、統一標點
+function toHalfWidth(s){
+  return String(s).normalize("NFKC")
+    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2212\u2013\u2014]/g, "-");
+}
+const PUNCT_RE = /[\s。，、；：？！「」『』（）()《》〈〉【】\[\]{}.,;:?!"'\u0060~…—\-_/\\|]/g;
+// 一般比對用：半形、細楷、去掉空格和標點
+function normText(s){
+  return toHalfWidth(s).toLowerCase().replace(PUNCT_RE, "");
+}
+// 把參考答案分成多個可接受答案。
+// 「/」只有在兩旁有空格、或兩旁不是數字時才當作分隔（避免把 1/2 拆開）。
+function splitAlternatives(ref){
+  const s = toHalfWidth(ref).replace(/\uFF5C/g, "|");
+  const parts = [];
+  for (const chunk of s.split(/[;|\n\r]+/)) {
+    for (const sub of chunk.split(/\s+\/\s*|\s*\/\s+/)) {
+      let buf = "";
+      const pieces = [];
+      for (let i = 0; i < sub.length; i++) {
+        const c = sub[i];
+        if (c === "/") {
+          const prev = buf.trim().slice(-1), next = (sub.slice(i+1).trim()[0] || "");
+          const isFraction = /[\d.]/.test(prev) && /\d/.test(next);
+          if (!isFraction && buf.trim() && next) { pieces.push(buf); buf = ""; continue; }
+        }
+        buf += c;
+      }
+      pieces.push(buf);
+      for (const p of pieces) if (p.trim()) parts.push(p.trim());
+    }
+  }
+  return parts.length ? parts : [s.trim()];
+}
+
+/* ---------- 數學答案解析 ---------- */
+const UNIT_WORDS = [
+  "平方厘米","平方公尺","平方米","平方公里","立方厘米","立方米",
+  "厘米","公分","毫米","公里","千米","公尺","公升","毫升","公斤","千克","公克","毫克",
+  "小時","分鐘","公噸",
+  "cm2","m2","km2","cm3","m3",
+  "cm","mm","km","kg","mg","ml","lb",
+  "米","克","升","噸","元","角","毫","仙","度","天","日","秒","打",
+  "個","隻","枝","本","張","條","件","棵","朵","粒","塊","片","杯","碗","盒","包","箱","袋",
+  "人","位","輛","架","艘","間","座","層","頁","題","份","對","雙","群","行","排","次","倍","歲",
+  "m","g","l"
+].sort(function(a,b){ return b.length - a.length; });
+
+const CN_DIGITS = {"零":0,"〇":0,"一":1,"二":2,"兩":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+function cnNumeralToNumber(str){
+  if (!/^[零〇一二兩两三四五六七八九十百千]+$/.test(str)) return null;
+  let section = 0, num = null;
+  for (const ch of str) {
+    if (ch in CN_DIGITS) { num = CN_DIGITS[ch]; }
+    else {
+      const unit = {"十":10,"百":100,"千":1000}[ch];
+      section += (num === null ? 1 : num) * unit; num = null;
+    }
+  }
+  return section + (num === null ? 0 : num);
+}
+
+// 解析學生或參考答案中的數值。回傳 {value, unit, ...} 或 null。
+function parseNumeric(raw){
+  let s = toHalfWidth(raw).trim().toLowerCase();
+  if (!s) return null;
+  s = s.replace(/^(答案|答|answer|ans)\s*[:：=是]?\s*/i, "").replace(/^=\s*/, "");
+  s = s.replace(/(\d),(?=\d{3}(\D|$))/g, "$1"); // 1,000 → 1000
+  s = s.replace(/hk\$|\$/g, "");
+  s = s.replace(/[×✕]/g, "*").replace(/[÷]/g, "/");
+  s = s.replace(/(\d)\s*[x]\s*(?=\d)/g, "$1*");
+
+  // 取出結尾單位
+  let unit = "";
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const t = s.trim();
+    for (const u of UNIT_WORDS) {
+      if (t.length > u.length && t.endsWith(u)) {
+        const before = t[t.length - u.length - 1];
+        if (/[\d).分百%零〇一二兩两三四五六七八九十百千]/.test(before)) {
+          unit = u + unit; s = t.slice(0, t.length - u.length); changed = true; break;
+        }
+      }
+    }
+  }
+  s = s.trim();
+  if (!s) return null;
+
+  let m;
+  if ((m = s.match(/^百分之\s*(.+)$/))) s = "(" + m[1] + ")%";
+  // 中文數字 → 阿拉伯數字
+  s = s.replace(/[零〇一二兩两三四五六七八九十百千]+/g, function(x){ const n = cnNumeralToNumber(x); return n === null ? x : String(n); });
+  // 中文分數：四分之三
+  s = s.replace(/(\d+)\s*分之\s*(\d+)/g, "($2/$1)");
+  // 帶分數：2又1/2
+  s = s.replace(/(\d+)\s*又\s*\(?\s*(\d+)\s*\/\s*(\d+)\s*\)?/g, "($1+$2/$3)");
+  // 帶分數：2 1/2
+  s = s.replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)(?!\d)/g, "($1+$2/$3)");
+  const isPercent = /%/.test(s) || unit === "%";
+  s = s.replace(/%/g, "/100");
+  if (unit === "%") unit = "";
+
+  if (!/^[\d\s+\-*/().]+$/.test(s)) return null;
+  if (!/\d/.test(s)) return null;
+  const value = evalArithmetic(s);
+  if (value === null || !isFinite(value)) return null;
+  const trimmed = s.trim();
+  const simpleFraction = /^\(?\s*\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?\s*\)?$/.test(trimmed);
+  const mixed = /^\(\d+\+\d+\/\d+\)$/.test(trimmed.replace(/\s+/g,""));
+  const isExpr = /[+\-*/()]/.test(trimmed.replace(/^-/, "")) && !simpleFraction && !mixed && !isPercent;
+  return { value: value, unit: normalizeUnit(unit), rawUnit: unit, isPercent: isPercent, isExpr: isExpr };
+}
+const UNIT_ALIAS = {
+  "公分":"厘米","cm":"厘米","公克":"克","g":"克","千克":"公斤","kg":"公斤","千米":"公里","km":"公里",
+  "公尺":"米","m":"米","mm":"毫米","公升":"升","l":"升","ml":"毫升","mg":"毫克"
+};
+function normalizeUnit(u){ u = (u||"").trim(); return UNIT_ALIAS[u] || u; }
+
+// 安全的四則運算（遞迴下降），不使用 eval
+function evalArithmetic(src){
+  const tokens = src.match(/\d+\.?\d*|\.\d+|[+\-*/()]/g);
+  if (!tokens || tokens.join("") !== src.replace(/\s+/g, "")) return null;
+  let i = 0;
+  function peek(){ return tokens[i]; }
+  function parseExpr(){
+    let v = parseTerm(); if (v === null) return null;
+    while (peek() === "+" || peek() === "-") { const op = tokens[i++]; const r = parseTerm(); if (r === null) return null; v = op === "+" ? v + r : v - r; }
+    return v;
+  }
+  function parseTerm(){
+    let v = parseFactor(); if (v === null) return null;
+    while (peek() === "*" || peek() === "/") { const op = tokens[i++]; const r = parseFactor(); if (r === null) return null; if (op === "/" && r === 0) return null; v = op === "*" ? v * r : v / r; }
+    return v;
+  }
+  function parseFactor(){
+    const t = peek();
+    if (t === "-") { i++; const v = parseFactor(); return v === null ? null : -v; }
+    if (t === "+") { i++; return parseFactor(); }
+    if (t === "(") { i++; const v = parseExpr(); if (tokens[i] !== ")") return null; i++; return v; }
+    if (t !== undefined && /^(\d+\.?\d*|\.\d+)$/.test(t)) { i++; return parseFloat(t); }
+    return null;
+  }
+  const v = parseExpr();
+  if (v === null || i !== tokens.length) return null;
+  return v;
+}
+function nearlyEqual(a, b){ return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)); }
+
+/* ---------- 年級語氣 ---------- */
+function band(grade){ return grade <= 2 ? "low" : grade <= 4 ? "mid" : "high"; }
+
+/* ---------- 相似度 ---------- */
+function levenshtein(a, b){
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({length:n+1}, function(_, j){ return j; });
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+function similarity(a, b){
+  if (!a && !b) return 1;
+  const L = Math.max(a.length, b.length);
+  return L ? 1 - levenshtein(a, b) / L : 1;
+}
+const EN_STOP = new Set("a an the is are was were be been am to of in on at for and or but with by from as it its this that these those there here i you he she we they my your his her our their do does did has have had not no so if then than can will would should could very".split(" "));
+const ZH_STOP = new Set("的 了 是 在 和 也 有 我 你 他 她 們 就 都 很 會 要 把 被 與 及 或 因為 所以 可以 一個 一些".split(" "));
+function keywords(ref){
+  const s = toHalfWidth(ref).trim();
+  const out = [];
+  if (/[\u4e00-\u9fff]/.test(s)) {
+    const segs = s.split(/[\s,，。、;；:：!！?？()（）「」『』\/]+|和|與|及|或|因為|所以/).map(function(x){ return x.replace(/^[的了是]/, "").trim(); }).filter(Boolean);
+    for (const seg of segs) {
+      if (ZH_STOP.has(seg)) continue;
+      if (seg.length >= 2) out.push(seg); else if (segs.length === 1) out.push(seg);
+    }
+  } else {
+    for (const w of s.toLowerCase().split(/[^a-z0-9']+/)) {
+      if (w && !EN_STOP.has(w) && w.length > 1) out.push(w);
+    }
+  }
+  return Array.from(new Set(out));
+}
+function keywordFound(kw, studentNorm, studentRawLower){
+  const k = normText(kw);
+  if (!k) return true;
+  if (studentNorm.includes(k)) return true;
+  if (/^[a-z0-9']+$/.test(k)) {
+    const words = studentRawLower.split(/[^a-z0-9']+/).filter(Boolean);
+    return words.some(function(w){
+      return w === k || w === k + "s" || w === k + "es" || w === k + "ed" || w === k + "d" || w === k + "ing" ||
+      (k.endsWith("y") && (w === k.slice(0,-1) + "ies" || w === k.slice(0,-1) + "ied")) ||
+      (w.endsWith("s") && w.slice(0,-1) === k);
+    });
+  }
+  return false;
+}
+
+// 內容字重疊比例：學生答案包含參考答案中多少「有意義的字」（中文）或詞（英文）
+const ZH_FUNC = new Set("的了是在和也都就很會要把被與及或因爲為所以可以一個一些這那有不".split(""));
+function contentUnits(s, isZh){
+  if (isZh) return normText(s).split("").filter(function(c){ return !ZH_FUNC.has(c); });
+  return toHalfWidth(s).toLowerCase().split(/[^a-z0-9']+/).filter(function(w){ return w && !EN_STOP.has(w); });
+}
+function contentOverlap(refNorm, stuNorm){
+  const isZh = /[\u4e00-\u9fff]/.test(refNorm);
+  const a = contentUnits(refNorm, isZh), b = contentUnits(stuNorm, isZh);
+  if (!a.length) return 0;
+  const pool = b.slice(); let hit = 0;
+  for (const x of a) { const i = pool.indexOf(x); if (i >= 0) { hit++; pool.splice(i, 1); } }
+  return hit / a.length;
+}
+// 找出學生答案和參考答案共有的片段（中文：最長共同字串，至少 2 字；英文：共同詞）
+function sharedChunks(ref, stu){
+  const isZh = /[\u4e00-\u9fff]/.test(ref);
+  const out = [];
+  if (!isZh) {
+    const rw = toHalfWidth(ref).toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+    const sw = new Set(toHalfWidth(stu).toLowerCase().split(/[^a-z0-9']+/).filter(Boolean));
+    for (const w of rw) if (sw.has(w) && !EN_STOP.has(w) && w.length > 1 && !out.includes(w)) out.push(w);
+    return out.slice(0, 4);
+  }
+  let a = normText(ref), b = normText(stu);
+  for (let round = 0; round < 3; round++) {
+    let bestLen = 0, bestEnd = 0;
+    const dp = Array.from({length: a.length + 1}, function(){ return new Array(b.length + 1).fill(0); });
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      if (a[i-1] === b[j-1]) { dp[i][j] = dp[i-1][j-1] + 1; if (dp[i][j] > bestLen) { bestLen = dp[i][j]; bestEnd = i; } }
+    }
+    if (bestLen < 2) break;
+    const chunk = a.slice(bestEnd - bestLen, bestEnd);
+    if (!chunk.split("").every(function(c){ return ZH_FUNC.has(c); })) out.push(chunk);
+    a = a.slice(0, bestEnd - bestLen) + "|" + a.slice(bestEnd);
+    b = b.replace(chunk, "|");
+  }
+  return out;
+}
+
+/* ---------- 題型自動判斷 ---------- */
+function looksNumericAnswer(s){
+  return !!parseNumeric(s);
+}
+function inferType(subject, question, reference, student){
+  const ref = reference.trim(), stu = student.trim();
+  const stuLen = stu.replace(/\s+/g, "").length;
+  const stuWords = stu.split(/\s+/).filter(Boolean).length;
+  const isEnglishText = /[a-z]/i.test(stu) && !/[\u4e00-\u9fff]/.test(stu);
+  const longStudent = isEnglishText ? stuWords >= 25 : stuLen >= 50;
+  if (longStudent && (!ref || ref.replace(/\s+/g,"").length >= 30)) return "essay";
+  if (subject === "math") {
+    if (!ref || looksNumericAnswer(ref) || splitAlternatives(ref).some(looksNumericAnswer)) return "calc";
+    return "short";
+  }
+  if (!ref) return longStudent ? "essay" : "short";
+  const refLen = ref.replace(/\s+/g,"").length;
+  const refWords = ref.split(/\s+/).filter(Boolean).length;
+  if (/^[\s\d０-９.,，\/／%％又分之+\-*×÷()元個]+$/.test(ref) && parseNumeric(ref)) return "calc";
+  const refIsEnglish = /[a-z]/i.test(ref) && !/[\u4e00-\u9fff]/.test(ref);
+  if (refIsEnglish ? refWords <= 3 : refLen <= 6) return "objective";
+  return "short";
+}
+
+/* ---------- 建議文字（按語言和年級） ---------- */
+const T = {
+  zh: {
+    correct: { low:"答對了！你真棒！👍", mid:"答對了！做得很好！👍", high:"答案正確，做得很好！👍" },
+    partial: { low:"你答對了一部分，加油！", mid:"你的答案部分正確，再想想就可以更好。", high:"你的答案部分正確，但仍有可以補充或改正的地方。" },
+    wrong:   { low:"這次還未答對，不要緊，我們一起看看。", mid:"這次的答案未正確，我們一起看看哪裏可以改進。", high:"這次的答案未正確。我們一起找出原因，再改正。" },
+    noAnswer:{ low:"還沒有寫答案。先寫下答案，再檢查一次。", mid:"沒有學生答案。請先寫下答案，再按「檢查答案」。", high:"未有學生答案。請輸入學生的答案後再檢查。" },
+    correctTip: {
+      objective: { low:"寫完再讀一次，看看字有沒有寫錯。", mid:"寫完後再檢查一次，看看有沒有錯字或漏字。", high:"完成後再檢查一次錯別字和題目要求，養成檢查的習慣。" },
+      calc: { low:"下次做完，可以用手指再數一次。", mid:"下次做完後，可以倒轉驗算一次，例如用加法檢查減法。", high:"完成後可用逆運算驗算一次，並檢查單位和答案是否合理。" },
+      short: { low:"下次可以用完整的句子回答。", mid:"下次可以用完整句子回答，並寫出題目的重點詞語。", high:"回答時可用完整句子，並引用題目或課文中的重點，令答案更清楚。" }
+    },
+    missingUnit: {
+      low: function(u){ return "答案的數字對了！記得在後面寫上單位「" + u + "」。"; },
+      mid: function(u){ return "數值正確，但漏寫了單位。記得在答案後面寫上「" + u + "」。"; },
+      high: function(u){ return "數值正確，但答案漏寫單位「" + u + "」。數學答案應包含適當單位，下次記得寫上。"; }
+    },
+    diffUnit: {
+      low: function(a,b){ return "數字一樣，但單位不同：你寫了「" + a + "」，正確答案用「" + b + "」。看看題目要甚麼單位。"; },
+      mid: function(a,b){ return "數值相同，但單位不同：學生寫「" + a + "」，參考答案是「" + b + "」。請看看題目要求的單位，或是否需要換算。"; },
+      high: function(a,b){ return "數值相同，但單位不同：學生寫「" + a + "」，參考答案是「" + b + "」。請檢查題目要求的單位，並考慮是否需要進行單位換算。"; }
+    },
+    unitConverted: function(a,b){ return "學生用「" + a + "」，參考答案用「" + b + "」，換算後數值相同。"; },
+    exprOk: { low:"你寫了一條算式，算出來的答案是對的！", mid:"學生寫的算式計算正確。", high:"學生寫的算式計算正確，結果與參考答案相同。" },
+    bigger: { low:"你的答案比正確答案大。", mid:"學生的答案比參考答案大。", high:"學生的答案比參考答案大。" },
+    smaller:{ low:"你的答案比正確答案小。", mid:"學生的答案比參考答案小。", high:"學生的答案比參考答案小。" },
+    signDiff:{ low:"兩個答案的正負號不同，看看有沒有漏了負號。", mid:"學生答案與參考答案的正負號不同。", high:"學生答案與參考答案的正負號不同，請檢查運算方向或符號。" },
+    notNumber:{ low:"這個答案看起來不是一個數字，看看題目是不是要寫數字。", mid:"學生的答案未能讀成數字，請看看是否寫錯格式或寫了其他文字。", high:"學生的答案未能解析為數值，請檢查答案格式或是否誤寫了其他內容。" },
+    calcSteps: {
+      low:["先讀一次題目，圈出題目給的數字。","想想要用加法、減法、乘法還是除法。","用手指或畫圖再算一次。","寫下答案，看看有沒有寫單位。"],
+      mid:["再讀一次題目，找出已知的條件和要求的答案。","想想應該用哪一種計算方法，並列出算式。","一步一步重新計算，留意進位和退位。","最後檢查答案的單位和大小是否合理。"],
+      high:["重新閱讀題目，列出已知條件和問題。","判斷需要哪些運算，按次序寫出算式（留意括號和運算次序）。","逐步重新計算，檢查每一步的結果。","驗算答案，並檢查單位、分數是否已化簡，以及答案是否合理。"]
+    },
+    objDiff: {
+      low: function(s){ return "你寫的是「" + s + "」，和正確答案不一樣。"; },
+      mid: function(s){ return "學生的答案「" + s + "」與參考答案不同。"; },
+      high: function(s){ return "學生的答案「" + s + "」與參考答案不同。"; }
+    },
+    objSteps: {
+      low:["再讀一次題目。","看看每一個選擇，或者想想要填的字。","選好後再讀一次，看看對不對。"],
+      mid:["再讀一次題目，圈出關鍵詞。","逐個比較選擇，刪去明顯不對的。","填充題要想想前後的意思，選一個最合適的詞語。"],
+      high:["再讀題目，找出關鍵詞和題目要求。","逐一比較各選項，排除與題目不符的答案。","填充題要考慮上下文意思和詞語搭配，再作決定。"]
+    },
+    shortMissing: { low:"答案中好像少了：", mid:"答案中似乎缺少了以下重點：", high:"答案似乎缺少以下關鍵內容：" },
+    shortSteps: {
+      low:["再讀一次題目，想想題目問甚麼。","在題目或文章中找出答案。","用簡單的句子說出答案。"],
+      mid:["再讀一次題目，找出題目問的是甚麼。","回到文章或課堂內容，找出相關的句子。","用完整句子回答，並寫出重點詞語。"],
+      high:["再讀題目，確定題目要求回答的重點。","從文章或已學知識中找出相關資料。","組織答案，用完整句子清楚寫出所有重點，必要時說明原因。"]
+    },
+    shortClose: { low:"你的答案和正確答案很接近，看看有沒有寫錯字。", mid:"學生的答案與參考答案很接近，可能有錯字或漏字。", high:"學生的答案與參考答案意思接近，可能有錯別字、漏字或用詞不同。" },
+    shortShared: { low:"你寫到了：", mid:"學生已寫到：", high:"學生的答案已包含：" },
+    shortPartialOk: { low:"你寫到了一些重點！", mid:"學生已寫出部分重點。", high:"學生已掌握部分重點。" },
+    refLabel: "參考答案", stuLabel: "學生答案", qLabel: "題目",
+    hProblem: "哪裏不同", hSteps: "一步一步想", hTips: "小提示", hImprove: "可以改進的地方",
+    typeLabel: "題型", autoNote: "（自動判斷）",
+    gradeLabel: function(g){ return GRADE_NAMES[g]; }, subjectLabel: function(s){ return SUBJECTS.find(function(x){ return x.id === s; }).zh; }
+  },
+  en: {
+    correct: { low:"Well done! That is right! 👍", mid:"Correct! Great job! 👍", high:"Your answer is correct. Well done! 👍" },
+    partial: { low:"You got part of it right. Keep trying!", mid:"Your answer is partly correct. A little more thinking will make it better.", high:"Your answer is partly correct, but some details are missing or need to be corrected." },
+    wrong:   { low:"Not quite right yet. That's OK. Let's look together.", mid:"This answer is not correct yet. Let's see what can be improved.", high:"This answer is not correct yet. Let's find out why and work out how to fix it." },
+    noAnswer:{ low:"There is no answer yet. Write an answer first, then check again.", mid:"No student answer was entered. Please write an answer and check again.", high:"No student answer was entered. Please enter the student's answer before checking." },
+    correctTip: {
+      objective: { low:"Read your answer one more time to check your spelling.", mid:"After you finish, read your answer again and check your spelling.", high:"When you finish, check your spelling and make sure you answered exactly what the question asked." },
+      calc: { low:"Next time, count again with your fingers to check.", mid:"Next time, check your answer by working backwards, for example use addition to check subtraction.", high:"Check your answer with the inverse operation, and make sure the unit is correct and the answer is reasonable." },
+      short: { low:"Next time, try to answer in a full sentence.", mid:"Next time, answer in a full sentence and use the key words from the question.", high:"Answer in full sentences and use key words from the question or text to make your answer clear." }
+    },
+    missingUnit: {
+      low: function(u){ return "Your number is right! Remember to write the unit \"" + u + "\" after it."; },
+      mid: function(u){ return "The number is correct, but the unit is missing. Remember to write \"" + u + "\" after the answer."; },
+      high: function(u){ return "The value is correct, but the unit \"" + u + "\" is missing. A maths answer should include the correct unit."; }
+    },
+    diffUnit: {
+      low: function(a,b){ return "The number is the same, but the unit is different: you wrote \"" + a + "\" and the right answer uses \"" + b + "\". Look at what unit the question wants."; },
+      mid: function(a,b){ return "The value is the same, but the unit is different: the student wrote \"" + a + "\", the model answer uses \"" + b + "\". Check which unit the question asks for, or whether a conversion is needed."; },
+      high: function(a,b){ return "The value is the same, but the units differ: the student wrote \"" + a + "\" while the model answer uses \"" + b + "\". Check the unit required by the question and consider whether a unit conversion is needed."; }
+    },
+    unitConverted: function(a,b){ return "The student used \"" + a + "\" and the model answer uses \"" + b + "\". After converting, the values are the same."; },
+    exprOk: { low:"You wrote a number sentence, and it gives the right answer!", mid:"The expression the student wrote is calculated correctly.", high:"The expression written by the student is correct and gives the same result as the model answer." },
+    bigger: { low:"Your answer is bigger than the right answer.", mid:"The student's answer is bigger than the model answer.", high:"The student's answer is bigger than the model answer." },
+    smaller:{ low:"Your answer is smaller than the right answer.", mid:"The student's answer is smaller than the model answer.", high:"The student's answer is smaller than the model answer." },
+    signDiff:{ low:"The two answers have different signs. Check for a missing minus sign.", mid:"The student's answer and the model answer have different signs.", high:"The student's answer and the model answer have different signs. Check the direction of the operation or the signs." },
+    notNumber:{ low:"This answer does not look like a number. Does the question want a number?", mid:"The student's answer could not be read as a number. Check the format or whether other words were written.", high:"The student's answer could not be read as a number. Check the format or whether other content was written by mistake." },
+    calcSteps: {
+      low:["Read the question again and circle the numbers.","Think: do we add, subtract, multiply or divide?","Work it out again with your fingers or a picture.","Write the answer and check the unit."],
+      mid:["Read the question again and find what you know and what you need to find.","Decide which operation to use and write a number sentence.","Calculate step by step. Watch carrying and borrowing.","Check the unit and see if the size of the answer makes sense."],
+      high:["Read the question again and list the given information and what is asked.","Decide which operations are needed and write the working in order (watch brackets and order of operations).","Recalculate step by step and check each step.","Check the answer with an inverse operation, check the unit, simplify fractions, and decide if the answer is reasonable."]
+    },
+    objDiff: {
+      low: function(s){ return "You wrote \"" + s + "\", which is not the same as the right answer."; },
+      mid: function(s){ return "The student's answer \"" + s + "\" is different from the model answer."; },
+      high: function(s){ return "The student's answer \"" + s + "\" is different from the model answer."; }
+    },
+    objSteps: {
+      low:["Read the question again.","Look at each choice, or think about the missing word.","Read it once more to check."],
+      mid:["Read the question again and circle the key words.","Compare the choices one by one and cross out the ones that are clearly wrong.","For a fill-in, think about the meaning and choose the best word."],
+      high:["Read the question again and find the key words and what is required.","Compare each option and rule out the ones that do not fit the question.","For a fill-in, think about the context and which words usually go together."]
+    },
+    shortMissing: { low:"Your answer seems to be missing: ", mid:"The answer seems to be missing these key points: ", high:"The answer appears to be missing these key points: " },
+    shortSteps: {
+      low:["Read the question again. What does it ask?","Look in the text for the answer.","Say the answer in a simple sentence."],
+      mid:["Read the question again and find out what it asks.","Go back to the text or what you learned and find the related sentences.","Answer in a full sentence and use the key words."],
+      high:["Read the question again and decide what the key points of the answer are.","Find the relevant information in the text or from what you have learned.","Organise your answer and write all the key points clearly in full sentences, giving reasons if needed."]
+    },
+    shortClose: { low:"Your answer is very close to the right answer. Check your spelling.", mid:"The student's answer is very close to the model answer. There may be a spelling mistake or a missing letter.", high:"The student's answer is close in meaning to the model answer, but there may be spelling mistakes, missing words or different wording." },
+    shortShared: { low:"You wrote: ", mid:"The student has included: ", high:"The student's answer includes: " },
+    shortPartialOk: { low:"You wrote some of the key points!", mid:"The student has written some of the key points.", high:"The student has included some of the key points." },
+    refLabel: "Model answer", stuLabel: "Student's answer", qLabel: "Question",
+    hProblem: "What is different", hSteps: "Think step by step", hTips: "Tip", hImprove: "Things to improve",
+    typeLabel: "Question type", autoNote: "(auto-detected)",
+    gradeLabel: function(g){ return GRADE_NAMES_EN[g]; }, subjectLabel: function(s){ return SUBJECT_NAMES_EN[s]; }
+  }
+};
+
+/* ---------- 單位換算（只處理同一類、清楚的換算） ---------- */
+const UNIT_SCALE = {
+  "毫米":["len",1], "厘米":["len",10], "米":["len",1000], "公里":["len",1000000],
+  "毫克":["mass",0.001], "克":["mass",1], "公斤":["mass",1000], "公噸":["mass",1000000], "噸":["mass",1000000],
+  "毫升":["vol",1], "升":["vol",1000],
+  "秒":["time",1], "分鐘":["time",60], "小時":["time",3600],
+  "毫":["money",0.1], "仙":["money",0.1], "角":["money",1], "元":["money",10]
+};
+function convertUnit(value, from, to){
+  const a = UNIT_SCALE[from], b = UNIT_SCALE[to];
+  if (!a || !b || a[0] !== b[0]) return null;
+  return value * a[1] / b[1];
+}
+
+/* ---------- 核心：檢查答案 ---------- */
+function checkAnswer(input){
+  const grade = input.grade, subject = input.subject;
+  const lang = subject === "chi" ? "zh" : subject === "eng" ? "en" : (input.lang === "en" ? "en" : "zh");
+  const question = (input.question || "").trim();
+  const reference = (input.reference || "").trim();
+  const student = (input.student || "").trim();
+  let type = input.type || "auto";
+  const inferred = type === "auto";
+  if (inferred) type = inferType(subject, question, reference, student);
+
+  const base = { grade: grade, subject: subject, lang: lang, type: type, inferred: inferred, question: question, reference: reference, student: student, band: band(grade) };
+  if (type === "essay") return Object.assign(base, checkEssay(base));
+  if (!student) return Object.assign(base, { status:"empty", problems:[], steps:[], tips:[], showRef:false });
+  if (!reference) return Object.assign(base, { status:"noref", problems:[], steps:[], tips:[], showRef:false });
+
+  const alts = splitAlternatives(reference);
+  if (type === "calc") return Object.assign(base, checkCalc(base, alts));
+  if (type === "objective") return Object.assign(base, checkObjective(base, alts));
+  return Object.assign(base, checkShort(base, alts));
+}
+
+function correctResult(base, kind, extraTips, flag){
+  const t = T[base.lang], b = band(base.grade);
+  const ordered = (extraTips || []).concat([t.correctTip[kind][b]]);
+  return { status:"correct", problems:[], steps:[], tips: ordered, showRef:false, flag: flag || null };
+}
+
+function checkCalc(base, alts){
+  const t = T[base.lang], b = band(base.grade);
+  const stu = parseNumeric(base.student);
+  const refNums = alts.map(function(a){ return { text:a, p:parseNumeric(a) }; });
+  const anyRefNum = refNums.some(function(r){ return r.p; });
+  if (!anyRefNum) return checkObjective(base, alts);
+  const problems = [];
+  if (!stu) {
+    const sn = normText(base.student);
+    if (alts.some(function(a){ return normText(a) === sn && sn; })) return correctResult(base, "calc", []);
+    problems.push(t.notNumber[b]);
+    return { status:"wrong", problems: problems, steps:t.calcSteps[b], tips:[], showRef:true };
+  }
+  let best = null;
+  for (const r of refNums) {
+    if (!r.p) { if (normText(r.text) === normText(base.student)) return correctResult(base, "calc", []); continue; }
+    if (nearlyEqual(stu.value, r.p.value)) {
+      const ru = r.p.unit, su = stu.unit;
+      if (ru && !su) return correctResult(base, "calc", [t.missingUnit[b](ru)], "missingUnit");
+      if (ru && su && ru !== su) {
+        return { status:"partial", problems:[t.diffUnit[b](stu.rawUnit || su, r.p.rawUnit || ru)], steps:[], tips:[], showRef:true };
+      }
+      const extra = [];
+      if (stu.isExpr) extra.push(t.exprOk[b]);
+      return correctResult(base, "calc", extra);
+    }
+    if (stu.unit && r.p.unit && stu.unit !== r.p.unit) {
+      const conv = convertUnit(stu.value, stu.unit, r.p.unit);
+      if (conv !== null && nearlyEqual(conv, r.p.value)) {
+        return correctResult(base, "calc", [t.unitConverted(stu.rawUnit || stu.unit, r.p.rawUnit || r.p.unit)]);
+      }
+    }
+    const diff = Math.abs(stu.value - r.p.value);
+    if (!best || diff < best.diff) best = { diff: diff, r: r };
+  }
+  if (best) {
+    const rv = best.r.p.value;
+    if (stu.value !== 0 && rv !== 0 && Math.sign(stu.value) !== Math.sign(rv)) problems.push(t.signDiff[b]);
+    else if (stu.value > rv) problems.push(t.bigger[b]);
+    else if (stu.value < rv) problems.push(t.smaller[b]);
+  }
+  return { status:"wrong", problems: problems, steps:t.calcSteps[b], tips:[], showRef:true };
+}
+
+function numericEquivalent(base, a, sn, stuNum, kind){
+  const t = T[base.lang], b = band(base.grade);
+  const rn = parseNumeric(a);
+  if (!(rn && stuNum && nearlyEqual(rn.value, stuNum.value))) return null;
+  if (rn.unit && !stuNum.unit) return correctResult(base, kind, [t.missingUnit[b](rn.unit)], "missingUnit");
+  if (rn.unit && stuNum.unit && rn.unit !== stuNum.unit) {
+    const conv = convertUnit(stuNum.value, stuNum.unit, rn.unit);
+    if (conv !== null && nearlyEqual(conv, rn.value)) return correctResult(base, kind, [t.unitConverted(stuNum.rawUnit || stuNum.unit, rn.rawUnit || rn.unit)]);
+    return { status:"partial", problems:[t.diffUnit[b](stuNum.rawUnit || stuNum.unit, rn.rawUnit || rn.unit)], steps:[], tips:[], showRef:true };
+  }
+  return correctResult(base, kind, []);
+}
+
+function checkObjective(base, alts){
+  const t = T[base.lang], b = band(base.grade);
+  const sn = normText(base.student);
+  const stuNum = parseNumeric(base.student);
+  for (const a of alts) {
+    if (normText(a) === sn) return correctResult(base, "objective", []);
+    const eq = numericEquivalent(base, a, sn, stuNum, "objective");
+    if (eq) return eq;
+  }
+  let bestSim = 0;
+  for (const a of alts) bestSim = Math.max(bestSim, similarity(normText(a), sn));
+  const problems = [t.objDiff[b](base.student)];
+  const contained = sn.length >= 2 && alts.some(function(a){ const an = normText(a); return an.includes(sn) && sn.length >= an.length * 0.5; });
+  if ((bestSim >= 0.6 || contained) && sn.length >= 2) {
+    problems.push(t.shortClose[b]);
+    return { status:"partial", problems: problems, steps:t.objSteps[b], tips:[], showRef:true };
+  }
+  return { status:"wrong", problems: problems, steps:t.objSteps[b], tips:[], showRef:true };
+}
+
+function checkShort(base, alts){
+  const t = T[base.lang], b = band(base.grade);
+  const sn = normText(base.student);
+  const rawLower = toHalfWidth(base.student).toLowerCase();
+  for (const a of alts) if (normText(a) === sn) return correctResult(base, "short", []);
+  for (const a of alts) {
+    const an = normText(a);
+    if (an.length >= 2 && sn.includes(an) && sn.length <= an.length * 2.5) return correctResult(base, "short", []);
+  }
+  const stuNum = parseNumeric(base.student);
+  for (const a of alts) { const eq = numericEquivalent(base, a, sn, stuNum, "short"); if (eq) return eq; }
+
+  let best = { sim:0, alt:alts[0], missing:[], cover:0 };
+  let bestScore = -1;
+  for (const a of alts) {
+    const an = normText(a);
+    const sim = similarity(an, sn);
+    const kws = keywords(a);
+    const missing = kws.filter(function(k){ return !keywordFound(k, sn, rawLower); });
+    const cover = kws.length ? (kws.length - missing.length) / kws.length : 0;
+    const score = Math.max(sim, cover);
+    if (score > bestScore) { bestScore = score; best = { sim: sim, alt: a, missing: missing, cover: cover }; }
+  }
+  const problems = [];
+  const an = normText(best.alt);
+  const overlap = contentOverlap(best.alt, base.student);
+  const partial = best.sim >= 0.55 || best.cover >= 0.5 || overlap >= 0.2 || (sn.length >= 2 && an.includes(sn) && sn.length >= an.length * 0.5);
+  if (best.sim >= 0.75) problems.push(t.shortClose[b]);
+  else if (partial && best.cover > 0) problems.push(t.shortPartialOk[b]);
+  const shared = sharedChunks(best.alt, base.student);
+  if (partial && best.cover === 0 && shared.length) {
+    problems.push(t.shortShared[b] + shared.map(function(k){ return base.lang === "en" ? "'" + k + "'" : "「" + k + "」"; }).join(base.lang === "en" ? ", " : "、"));
+  }
+  if (best.missing && best.missing.length && best.cover < 1) {
+    problems.push(t.shortMissing[b] + best.missing.map(function(k){ return base.lang === "en" ? "\"" + k + "\"" : "「" + k + "」"; }).join(base.lang === "en" ? ", " : "、"));
+  }
+  if (!problems.length) problems.push(t.objDiff[b](base.student));
+  return { status: partial ? "partial" : "wrong", problems: problems, steps:t.shortSteps[b], tips:[], showRef:true, missing: best.missing };
+}
+
+/* ---------- 文章 ---------- */
+function splitParagraphs(text){ return text.split(/\n+/).map(function(p){ return p.trim(); }).filter(Boolean); }
+function checkEssay(base){
+  if (!base.student) return { status:"empty", essay:true, items:[], stats:[] };
+  return base.lang === "en" ? essayEnglish(base, band(base.grade)) : essayChinese(base, band(base.grade));
+}
+function shortQuote(s, n){ s = s.trim(); return s.length > n ? s.slice(0, n) + "…" : s; }
+
+// 文章建議文字（按語言和年級）
+const E = {
+  zh: {
+    low: {
+      short: function(n,min){ return "文章有 " + n + " 個字，可以再多寫一點，寫到大約 " + min + " 個字。"; },
+      shortEx: "例如：加上你看到的、聽到的，或者你的感受。「我很開心。」→「我和朋友一起玩，我很開心。」",
+      long: function(n,max){ return "文章有 " + n + " 個字，比建議的 " + max + " 個字多。可以看看有沒有重複的句子。"; },
+      longEx: "例如：同一件事說了兩次，可以刪去一次。",
+      para: "文章可以分段。一件事情寫完，就另起一段。",
+      paraEx: "例如：第一段寫事情的開始，第二段寫後來發生的事。",
+      noPunct: "文章裏好像沒有標點符號。寫完一句，記得加上「。」。",
+      noPunctEx: "例如：「我愛我的家」→「我愛我的家。」",
+      endPunct: function(s){ return "「" + s + "」這一句最後沒有標點符號，記得加上「。」。問句子就用「？」。"; },
+      endPunctEx: "例如：「今天天氣很好」→「今天天氣很好。」",
+      repeat: function(s){ return "有重複的標點符號「" + s + "」，一個就夠了。"; },
+      repeatEx: function(s){ return "例如：「" + s + "」→「" + s[0] + "」"; },
+      longSent: function(s){ return "「" + s + "」這一句很長，可以在中間加上「，」，或者分成兩句。"; },
+      longSentEx: "例如：「我起床刷牙吃早餐然後上學」→「我起床，刷牙，吃早餐，然後上學。」",
+      quote: "「」沒有成對，看看有沒有漏寫「或」。",
+      quoteEx: "例如：「媽媽說早點睡。」→「媽媽說：『早點睡。』」",
+      typo: function(a,c){ return "「" + a + "」可能寫錯了，應該是「" + c + "」。"; },
+      typoEx: function(a,c){ return "例如：「" + a + "」→「" + c + "」"; },
+      commaEnd: function(s){ return "「" + s + "」最後用了逗號，一句完了要用句號「。」。"; },
+      commaEndEx: "例如：「我喜歡小狗，」→「我喜歡小狗。」",
+      good: "文章寫得不錯！可以再讀一次，看看有沒有漏字。",
+      goodEx: "例如：讀一次給家人聽，聽聽句子順不順。"
+    },
+    mid: {
+      short: function(n,min){ return "文章共 " + n + " 字，比建議字數（約 " + min + " 字）少，可以加入更多內容。"; },
+      shortEx: "例如：加入事情的經過、人物的動作、說話或感受，令內容更豐富。",
+      long: function(n,max){ return "文章共 " + n + " 字，超過建議字數（約 " + max + " 字），可刪去重複或不相關的內容。"; },
+      longEx: "例如：兩句意思相同的句子，保留一句就可以。",
+      para: "文章只有一段，建議按內容分段，例如按事情的先後次序分段。",
+      paraEx: "例如：第一段寫起因，第二段寫經過，第三段寫結果和感受。",
+      noPunct: "文章中沒有找到標點符號，請加上適當的「。」「，」「？」「！」。",
+      noPunctEx: "例如：「你今天去哪裏」→「你今天去哪裏？」",
+      endPunct: function(s){ return "「" + s + "」句末沒有標點符號，請加上「。」（問句用「？」，感嘆句用「！」）。"; },
+      endPunctEx: "例如：「我們一起去公園玩」→「我們一起去公園玩。」",
+      repeat: function(s){ return "出現重複的標點符號「" + s + "」，一般只需用一個。"; },
+      repeatEx: function(s){ return "例如：「" + s + "」→「" + s[0] + "」"; },
+      longSent: function(s){ return "「" + s + "」這句較長而中間沒有停頓，建議加上逗號或分成兩句。"; },
+      longSentEx: "例如：在意思轉換的地方加上「，」，或用「。」分成兩句。",
+      quote: "引號「」或『』沒有成對出現，請檢查有沒有漏寫。",
+      quoteEx: "例如：引號內再有引號時，外層用「」，內層用『』。",
+      typo: function(a,c){ return "「" + a + "」可能是錯別字，正確寫法是「" + c + "」。"; },
+      typoEx: function(a,c){ return "例如：「" + a + "」→「" + c + "」"; },
+      commaEnd: function(s){ return "「" + s + "」以逗號或頓號結尾，一句或一段結束時應用句號。"; },
+      commaEndEx: "例如：「我們玩得很開心，」→「我們玩得很開心。」",
+      good: "文章的基本格式不錯！可以再檢查錯別字，並想想內容可否寫得更具體。",
+      goodEx: "例如：把「很好玩」寫成「我們一起放風箏，十分好玩」。"
+    },
+    high: {
+      short: function(n,min){ return "文章共 " + n + " 字，少於建議字數（約 " + min + " 字）。建議補充細節，使內容更完整。"; },
+      shortEx: "例如：加入具體的描寫（外貌、動作、環境）、人物對話或自己的感受和想法。",
+      long: function(n,max){ return "文章共 " + n + " 字，多於建議字數（約 " + max + " 字）。建議刪減重複或偏離主題的內容，使文章更精簡。"; },
+      longEx: "例如：檢查每段是否圍繞主題，刪去與主題無關的句子。",
+      para: "文章只有一段，建議按內容層次分段，令文章條理更清楚。",
+      paraEx: "例如：按「起因、經過、結果」或「總、分、總」的結構分段。",
+      noPunct: "文章中沒有找到標點符號。正確使用標點能令意思更清楚，請加上適當的標點。",
+      noPunctEx: "例如：「如果你努力就一定會成功」→「如果你努力，就一定會成功。」",
+      endPunct: function(s){ return "「" + s + "」句末缺少標點符號。請按句子語氣加上「。」「？」「！」或「……」。"; },
+      endPunctEx: "例如：「這件事令我明白了合作的重要」→「這件事令我明白了合作的重要。」",
+      repeat: function(s){ return "出現重複的標點符號「" + s + "」。除非有特別用意，否則使用一個即可。"; },
+      repeatEx: function(s){ return "例如：「" + s + "」→「" + s[0] + "」"; },
+      longSent: function(s){ return "「" + s + "」這個句子太長而中間沒有標點，讀起來容易混淆。建議用逗號分隔，或拆成幾個短句。"; },
+      longSentEx: "例如：在分句之間加上「，」，或按意思拆成兩至三句。",
+      quote: "引號「」或『』沒有成對，請檢查開引號和收引號是否齊全。",
+      quoteEx: "例如：引號內再有引號時，外層用「」，內層用『』。",
+      typo: function(a,c){ return "「" + a + "」可能是錯別字，正確寫法應為「" + c + "」。"; },
+      typoEx: function(a,c){ return "例如：「" + a + "」→「" + c + "」"; },
+      commaEnd: function(s){ return "「" + s + "」以逗號或頓號結尾，句子或段落結束時應使用句號。"; },
+      commaEndEx: "例如：「這次經驗令我獲益良多，」→「這次經驗令我獲益良多。」",
+      good: "文章的基本格式良好。可以進一步注意用詞是否準確、句子是否多變，以及段落之間的銜接。",
+      goodEx: "例如：使用連接詞（如「首先」、「然而」、「因此」）連接句子和段落。"
+    }
+  },
+  en: {
+    low: {
+      short: function(n,min){ return "You wrote " + n + " words. Can you write a bit more? Try about " + min + " words."; },
+      shortEx: "For example, add what you see or how you feel. \"I like dogs.\" → \"I like dogs. They are cute and friendly.\"",
+      long: function(n,max){ return "You wrote " + n + " words. That is more than about " + max + " words. Check for sentences that say the same thing."; },
+      longEx: "For example, if you said the same thing twice, keep it once.",
+      para: "You can use paragraphs. Start a new paragraph when you start a new idea.",
+      paraEx: "For example, paragraph 1: who you are. Paragraph 2: what you like.",
+      cap: function(s){ return "The sentence \"" + s + "\" should start with a big letter."; },
+      capEx: function(s){ return "For example, \"" + s + "\" → \"" + s.charAt(0).toUpperCase() + s.slice(1) + "\""; },
+      capI: "The word \"i\" should always be a big \"I\".",
+      capIEx: "For example, \"i like cats\" → \"I like cats.\"",
+      noPunct: "There are no full stops. Put a \".\" at the end of each sentence.",
+      noPunctEx: "For example, \"I am happy\" → \"I am happy.\"",
+      endPunct: function(s){ return "The sentence \"" + s + "\" has no full stop at the end. Add \".\" (or \"?\" for a question)."; },
+      endPunctEx: function(s){ return "For example, \"" + s + "\" → \"" + s + ".\""; },
+      repeat: function(s){ return "There is a repeated mark \"" + s + "\". One is enough."; },
+      repeatEx: function(s){ return "For example, \"" + s + "\" → \"" + s[0] + "\""; },
+      longSent: function(s){ return "This sentence is very long: \"" + s + "\". You can break it into two sentences."; },
+      longSentEx: "For example, put a full stop and start a new sentence.",
+      repeatWord: function(w,n){ return "The word \"" + w + "\" is used " + n + " times. Try other words."; },
+      repeatWordEx: function(w){ return "For example, instead of \"" + w + "\" again, use \"he\", \"she\" or \"it\"."; },
+      doubleWord: function(w){ return "The word \"" + w + "\" is written twice in a row."; },
+      doubleWordEx: function(w){ return "For example, \"" + w + " " + w + "\" → \"" + w + "\""; },
+      typo: function(a,c){ return "\"" + a + "\" may be spelled wrong. It should be \"" + c + "\"."; },
+      typoEx: function(a,c){ return "For example, \"" + a + "\" → \"" + c + "\""; },
+      fragment: function(s){ return "\"" + s + "\" is very short. Is it a full sentence?"; },
+      fragmentEx: "For example, \"Very happy.\" → \"I am very happy.\"",
+      good: "Good writing! Read it again and check your spelling.",
+      goodEx: "For example, read it aloud to your family."
+    },
+    mid: {
+      short: function(n,min){ return "The writing has " + n + " words, fewer than the suggested length (about " + min + " words). Try to add more details."; },
+      shortEx: "For example, add what happened next, how people felt, or describing words.",
+      long: function(n,max){ return "The writing has " + n + " words, more than the suggested length (about " + max + " words). Remove repeated ideas."; },
+      longEx: "For example, if two sentences have the same meaning, keep one.",
+      para: "The writing has only one paragraph. Try to use paragraphs for different ideas or events.",
+      paraEx: "For example, paragraph 1: the beginning; paragraph 2: what happened; paragraph 3: the ending and your feelings.",
+      cap: function(s){ return "The sentence \"" + s + "\" should begin with a capital letter."; },
+      capEx: function(s){ return "For example, \"" + s + "\" → \"" + s.charAt(0).toUpperCase() + s.slice(1) + "\""; },
+      capI: "The pronoun \"i\" must always be written as a capital \"I\".",
+      capIEx: "For example, \"Then i went home.\" → \"Then I went home.\"",
+      noPunct: "No full stops were found. Use a full stop \".\", a question mark \"?\" or an exclamation mark \"!\" at the end of sentences.",
+      noPunctEx: "For example, \"Where are you going\" → \"Where are you going?\"",
+      endPunct: function(s){ return "The sentence \"" + s + "\" has no end punctuation. Add \".\", \"?\" or \"!\"."; },
+      endPunctEx: function(s){ return "For example, \"" + s + "\" → \"" + s + ".\""; },
+      repeat: function(s){ return "The punctuation mark \"" + s + "\" is repeated. Usually one mark is enough."; },
+      repeatEx: function(s){ return "For example, \"" + s + "\" → \"" + s[0] + "\""; },
+      longSent: function(s){ return "This sentence is quite long: \"" + s + "\". Add commas or split it into shorter sentences."; },
+      longSentEx: "For example, use a full stop to start a new sentence, or join ideas carefully with \"and\", \"but\" or \"because\".",
+      repeatWord: function(w,n){ return "The word \"" + w + "\" is used " + n + " times. Try using pronouns or other words."; },
+      repeatWordEx: function(w){ return "For example, use \"he\", \"she\", \"it\" or \"they\" instead of repeating \"" + w + "\"."; },
+      doubleWord: function(w){ return "The word \"" + w + "\" is written twice in a row."; },
+      doubleWordEx: function(w){ return "For example, \"" + w + " " + w + "\" → \"" + w + "\""; },
+      typo: function(a,c){ return "\"" + a + "\" may be a spelling mistake. The correct spelling is \"" + c + "\"."; },
+      typoEx: function(a,c){ return "For example, \"" + a + "\" → \"" + c + "\""; },
+      fragment: function(s){ return "\"" + s + "\" is very short and may not be a complete sentence. A sentence usually needs a subject and a verb."; },
+      fragmentEx: "For example, \"Very happy.\" → \"I was very happy.\"",
+      good: "The basic writing format is good. Check your spelling again and see if you can make the details more interesting.",
+      goodEx: "For example, change \"It was fun.\" to \"We built a big sandcastle, and it was fun.\""
+    },
+    high: {
+      short: function(n,min){ return "The writing has " + n + " words, which is below the suggested length (about " + min + " words). Add more details to develop your ideas."; },
+      shortEx: "For example, add descriptions, dialogue, reasons or your own feelings to support your main ideas.",
+      long: function(n,max){ return "The writing has " + n + " words, which is above the suggested length (about " + max + " words). Consider removing repeated or irrelevant details to keep it focused."; },
+      longEx: "For example, check that each paragraph stays on the topic and remove sentences that do not.",
+      para: "The writing is in one paragraph only. Organise your ideas into paragraphs so that the writing is easier to follow.",
+      paraEx: "For example, use one paragraph for the introduction, one or two for the main events, and one for the conclusion.",
+      cap: function(s){ return "The sentence \"" + s + "\" should begin with a capital letter."; },
+      capEx: function(s){ return "For example, \"" + s + "\" → \"" + s.charAt(0).toUpperCase() + s.slice(1) + "\""; },
+      capI: "The pronoun \"i\" must always be capitalised as \"I\".",
+      capIEx: "For example, \"After that, i decided to help.\" → \"After that, I decided to help.\"",
+      noPunct: "No end punctuation was found. Every sentence should end with a full stop, question mark or exclamation mark.",
+      noPunctEx: "For example, \"Have you ever helped someone\" → \"Have you ever helped someone?\"",
+      endPunct: function(s){ return "The sentence \"" + s + "\" is missing end punctuation. Add \".\", \"?\" or \"!\" as appropriate."; },
+      endPunctEx: function(s){ return "For example, \"" + s + "\" → \"" + s + ".\""; },
+      repeat: function(s){ return "The punctuation mark \"" + s + "\" is repeated. Unless it is used for a special effect, one mark is enough."; },
+      repeatEx: function(s){ return "For example, \"" + s + "\" → \"" + s[0] + "\""; },
+      longSent: function(s){ return "This sentence is very long: \"" + s + "\". Long sentences can be confusing; use commas or split it into shorter sentences."; },
+      longSentEx: "For example, break the sentence at a natural pause, or use connectives such as \"however\" or \"therefore\" to link shorter sentences.",
+      repeatWord: function(w,n){ return "The word \"" + w + "\" appears " + n + " times. Use pronouns, synonyms or different sentence structures to avoid repetition."; },
+      repeatWordEx: function(w){ return "For example, replace the repeated \"" + w + "\" with a pronoun or a synonym."; },
+      doubleWord: function(w){ return "The word \"" + w + "\" is typed twice in a row."; },
+      doubleWordEx: function(w){ return "For example, \"" + w + " " + w + "\" → \"" + w + "\""; },
+      typo: function(a,c){ return "\"" + a + "\" may be misspelled. The correct spelling is \"" + c + "\"."; },
+      typoEx: function(a,c){ return "For example, \"" + a + "\" → \"" + c + "\""; },
+      fragment: function(s){ return "\"" + s + "\" may be a sentence fragment. A complete sentence needs a subject and a verb."; },
+      fragmentEx: "For example, \"Because it was raining.\" → \"We stayed at home because it was raining.\"",
+      good: "The basic format of the writing is good. You could now focus on precise vocabulary, varied sentence patterns and linking paragraphs smoothly.",
+      goodEx: "For example, use linking words such as \"Firstly\", \"However\" and \"As a result\" to connect ideas."
+    }
+  }
+};
+
+function essayChinese(base, b){
+  const text = base.student.replace(/\r/g, "");
+  const g = base.grade, e = E.zh[b];
+  const items = [];
+  const chars = (text.match(/[\u3400-\u9fff\uF900-\uFAFF]/g) || []).length;
+  const guide = LENGTH_GUIDE.zh[g];
+  const paras = splitParagraphs(text);
+  const stats = [
+    { label:"字數（漢字）", value: chars + " 字" },
+    { label:"建議參考字數", value: guide.min + "–" + guide.max + " 字（" + GRADE_NAMES[g] + "）" },
+    { label:"段落數目", value: paras.length + " 段" }
+  ];
+  if (chars < guide.min) items.push({ text:e.short(chars, guide.min), ex:e.shortEx });
+  else if (chars > guide.max * 1.3) items.push({ text:e.long(chars, guide.max), ex:e.longEx });
+
+  if (paras.length <= 1 && chars >= Math.max(50, guide.min * 0.8)) items.push({ text:e.para, ex:e.paraEx });
+
+  const punctAll = text.match(/[。，、；：？！「」『』…,.;:?!]/g) || [];
+  if (chars >= 8 && punctAll.length === 0) {
+    items.push({ text:e.noPunct, ex:e.noPunctEx });
+  } else if (punctAll.length > 0) {
+    const lines = text.split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean);
+    let missingEnds = 0;
+    for (const line of lines) {
+      const core = line.replace(/[」』）)"]+$/, "");
+      const last = core.slice(-1);
+      if (/[，、,]/.test(last)) {
+        if (missingEnds < 2) items.push({ text:e.commaEnd(shortQuote(core.slice(0, -1), 14)), ex:e.commaEndEx });
+        missingEnds++; continue;
+      }
+      if (!/[。？！…；：:;]$/.test(last) && !/[.?!]$/.test(last)) {
+        if (missingEnds < 3) items.push({ text:e.endPunct(shortQuote(line, 14)), ex:e.endPunctEx });
+        missingEnds++;
+      }
+    }
+    const rep = Array.from(new Set(text.match(/([。，、；：？！,;?!])\1+/g) || []));
+    for (const r of rep.slice(0, 2)) items.push({ text:e.repeat(r), ex:e.repeatEx(r) });
+  }
+  const limit = LONG_SENTENCE.zh[g];
+  let longCount = 0;
+  for (const p of text.split(/[。！？；\n…]+/)) {
+    for (const seg of p.split(/[，、,：:]/)) {
+      const n = (seg.match(/[\u3400-\u9fff]/g) || []).length;
+      if (n > limit && longCount < 2) { items.push({ text:e.longSent(shortQuote(seg, 14)), ex:e.longSentEx }); longCount++; }
+    }
+  }
+  const open1 = (text.match(/「/g) || []).length, close1 = (text.match(/」/g) || []).length;
+  const open2 = (text.match(/『/g) || []).length, close2 = (text.match(/』/g) || []).length;
+  if (open1 !== close1 || open2 !== close2) items.push({ text:e.quote, ex:e.quoteEx });
+  for (const pair of COMMON_TYPOS_ZH) {
+    if (text.includes(pair[0])) items.push({ text:e.typo(pair[0], pair[1]), ex:e.typoEx(pair[0], pair[1]) });
+  }
+  if (!items.length) items.push({ text:e.good, ex:e.goodEx, good:true });
+  return { status:"essay", essay:true, items: items, stats: stats, chars: chars };
+}
+
+function essayEnglish(base, b){
+  const text = base.student.replace(/\r/g, "");
+  const g = base.grade, e = E.en[b];
+  const items = [];
+  const words = text.match(/[A-Za-z]+(?:'[A-Za-z]+)?|\d+/g) || [];
+  const guide = LENGTH_GUIDE.en[g];
+  const paras = splitParagraphs(text);
+  const stats = [
+    { label:"Word count", value: words.length + " words" },
+    { label:"Suggested length (建議參考)", value: guide.min + "–" + guide.max + " words (" + GRADE_NAMES_EN[g] + ")" },
+    { label:"Paragraphs", value: paras.length + (paras.length === 1 ? " paragraph" : " paragraphs") }
+  ];
+  if (words.length < guide.min) items.push({ text:e.short(words.length, guide.min), ex:e.shortEx });
+  else if (words.length > guide.max * 1.3) items.push({ text:e.long(words.length, guide.max), ex:e.longEx });
+  if (paras.length <= 1 && words.length >= Math.max(40, guide.min * 0.8)) items.push({ text:e.para, ex:e.paraEx });
+
+  const hasEnd = /[.!?]/.test(text);
+  if (words.length >= 4 && !hasEnd) items.push({ text:e.noPunct, ex:e.noPunctEx });
+
+  const rawSentences = [];
+  const re = /[^.!?\n]+[.!?]*["')\]]?/g;
+  let m;
+  while ((m = re.exec(text))) { const s = m[0].trim(); if (s && /[A-Za-z]/.test(s)) rawSentences.push(s); }
+  let capShown = 0, endShown = 0, fragShown = 0, longShown = 0;
+  const limit = LONG_SENTENCE.en[g];
+  rawSentences.forEach(function(s, idx){
+    const body = s.replace(/[.!?]["')\]]?$/, "").trim();
+    const firstLetter = (body.match(/[A-Za-z]/) || [""])[0];
+    if (firstLetter && firstLetter === firstLetter.toLowerCase() && firstLetter !== firstLetter.toUpperCase() && capShown < 3) {
+      const q = shortQuote(body, 30);
+      items.push({ text:e.cap(q), ex:e.capEx(q) }); capShown++;
+    }
+    const endsWithPunct = /[.!?]["')\]]?$/.test(s);
+    if (hasEnd && !endsWithPunct && endShown < 3) {
+      items.push({ text:e.endPunct(shortQuote(body, 30)), ex:e.endPunctEx(shortQuote(body, 30)) }); endShown++;
+    }
+    const wc = (body.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || []).length;
+    if (wc > limit && longShown < 2) { items.push({ text:e.longSent(shortQuote(body, 40)), ex:e.longSentEx }); longShown++; }
+    if (wc > 0 && wc <= 2 && endsWithPunct && fragShown < 2 &&
+        !/^(yes|no|ok|okay|thanks|thank you|hello|hi|bye|good morning|good afternoon|help|stop|wow|oh)[.!?]*$/i.test(s.trim())) {
+      const hasVerb = /\b(is|am|are|was|were|be|have|has|had|do|does|did|can|will|go|went|like|likes|love|loves|run|runs|see|saw|play|plays|played|\w+ed)\b/i.test(body) || /\bi\b/i.test(body);
+      if (!hasVerb) { items.push({ text:e.fragment(shortQuote(s, 30)), ex:e.fragmentEx }); fragShown++; }
+    }
+  });
+  if (/(^|[^A-Za-z'])i([^A-Za-z']|$)/.test(text)) items.push({ text:e.capI, ex:e.capIEx });
+  const rep = Array.from(new Set(text.match(/([.,;?!])\1+/g) || [])).filter(function(r){ return r !== "..."; });
+  for (const r of rep.slice(0, 2)) items.push({ text:e.repeat(r), ex:e.repeatEx(r) });
+  const dbl = text.match(/\b([A-Za-z]+)\s+\1\b/gi) || [];
+  for (const d of Array.from(new Set(dbl.map(function(x){ return x.split(/\s+/)[0].toLowerCase(); }))).slice(0, 2)) items.push({ text:e.doubleWord(d), ex:e.doubleWordEx(d) });
+  const freq = {};
+  for (const w of words) { const lw = w.toLowerCase(); if (/^[a-z']+$/.test(lw) && !EN_STOP.has(lw) && lw.length > 2) freq[lw] = (freq[lw] || 0) + 1; }
+  const threshold = words.length < 60 ? 4 : Math.max(5, Math.round(words.length / 15));
+  Object.entries(freq).filter(function(x){ return x[1] >= threshold; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0, 2)
+    .forEach(function(x){ items.push({ text:e.repeatWord(x[0], x[1]), ex:e.repeatWordEx(x[0]) }); });
+  for (const w of new Set(words.map(function(x){ return x.toLowerCase(); }))) {
+    if (COMMON_TYPOS_EN[w]) items.push({ text:e.typo(w, COMMON_TYPOS_EN[w]), ex:e.typoEx(w, COMMON_TYPOS_EN[w]) });
+  }
+  if (!items.length) items.push({ text:e.good, ex:e.goodEx, good:true });
+  return { status:"essay", essay:true, items: items, stats: stats, chars: words.length };
+}
+
+/* ---------- 示例 ---------- */
+const EXAMPLES = [
+  { name:"數學：分數（答對）", grade:3, subject:"math", type:"calc",
+    question:"一盒餅乾有 8 塊，小美吃了 4 塊。她吃了幾分之幾盒？", reference:"1/2", student:"0.5" },
+  { name:"數學：欠單位", grade:4, subject:"math", type:"calc",
+    question:"一枝鉛筆長 12 厘米，兩枝鉛筆接起來長多少厘米？", reference:"24厘米", student:"12+12" },
+  { name:"數學：答錯", grade:2, subject:"math", type:"calc",
+    question:"小明有 15 元，買了一本書用去 7 元，還剩多少元？", reference:"8元", student:"22元" },
+  { name:"中文：短答題", grade:4, subject:"chi", type:"short",
+    question:"為甚麼小兔子不再驕傲了？", reference:"因為牠在比賽中睡覺，輸給了烏龜。", student:"因為兔子睡覺。" },
+  { name:"英文：填充", grade:3, subject:"eng", type:"objective",
+    question:"Fill in the blank: She ____ to school by bus every day.", reference:"goes / go", student:"goes" },
+  { name:"常識：短答（英文建議）", grade:5, subject:"gs", lang:"en", type:"short",
+    question:"為甚麼我們要節約用水？", reference:"因為食水是珍貴的資源；節約用水可以保護環境。", student:"因為水很珍貴。" },
+  { name:"中文：文章", grade:3, subject:"chi", type:"essay",
+    question:"寫一篇短文，題目是「我的好朋友」。", reference:"",
+    student:"我的好朋友是小明我們每天一起上學我們一起做工課小明很喜歡幫助別人有一次我忘記帶書本小明把他的書借給我我很感謝他" },
+  { name:"英文：文章", grade:5, subject:"eng", type:"essay",
+    question:"Write about a day at the park.", reference:"",
+    student:"last sunday i went to the park with my family. we went to the park becuase the weather was good and sunny and we played games in the park and ate sandwiches under a big tree and my brother flew his kite.\n\ni like the park i like the park very much!!" }
+];
+
+/* ---------- 畫面 ---------- */
+const $ = function(id){ return document.getElementById(id); };
+
+function renderChoices(){
+  const gg = $("grade-group"); gg.innerHTML = "";
+  for (const g of GRADES) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = GRADE_NAMES[g]; btn.dataset.grade = g;
+    btn.setAttribute("aria-pressed", String(state.grade === g));
+    btn.addEventListener("click", function(){ state.grade = g; renderChoices(); });
+    gg.appendChild(btn);
+  }
+  const sg = $("subject-group"); sg.innerHTML = "";
+  for (const s of SUBJECTS) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = s.zh; btn.dataset.subject = s.id;
+    btn.setAttribute("aria-pressed", String(state.subject === s.id));
+    btn.addEventListener("click", function(){ state.subject = s.id; renderChoices(); });
+    sg.appendChild(btn);
+  }
+  const lg = $("lang-group"); lg.innerHTML = "";
+  let locked = null;
+  if (state.subject === "chi") { state.lang = "zh"; locked = "zh"; }
+  else if (state.subject === "eng") { state.lang = "en"; locked = "en"; }
+  else state.lang = state.otherLang;
+  for (const pair of [["zh","中文"],["en","English 英文"]]) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = pair[1]; btn.dataset.lang = pair[0];
+    btn.setAttribute("aria-pressed", String(state.lang === pair[0]));
+    btn.disabled = !!locked;
+    btn.addEventListener("click", function(){ if (!locked) { state.otherLang = pair[0]; state.lang = pair[0]; renderChoices(); } });
+    lg.appendChild(btn);
+  }
+  const note = $("lang-note");
+  if (locked === "zh") note.textContent = "🔒 科目是「中文」，建議會用中文，所以語言已鎖定。";
+  else if (locked === "en") note.textContent = "🔒 科目是「英文」，建議會用英文（English），所以語言已鎖定。";
+  else note.textContent = "科目是「" + SUBJECTS.find(function(s){ return s.id === state.subject; }).zh + "」，可以選擇用中文或英文提供建議。";
+}
+
+function renderExamples(){
+  const box = $("examples"); box.innerHTML = "";
+  EXAMPLES.forEach(function(ex, i){
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.dataset.example = i;
+    btn.innerHTML = '<span class="tag">示例</span>' + esc(ex.name);
+    btn.addEventListener("click", function(){ loadExample(i); });
+    box.appendChild(btn);
+  });
+}
+function loadExample(i){
+  const ex = EXAMPLES[i];
+  state.grade = ex.grade; state.subject = ex.subject;
+  if (ex.lang) state.otherLang = ex.lang;
+  $("qtype").value = ex.type;
+  $("question").value = ex.question;
+  $("reference").value = ex.reference;
+  $("student").value = ex.student;
+  $("error").classList.add("hidden");
+  $("result").classList.add("hidden");
+  renderChoices();
+}
+
+function showError(msg){ const e = $("error"); e.textContent = msg; e.classList.remove("hidden"); }
+
+function runCheck(){
+  $("error").classList.add("hidden");
+  const input = {
+    grade: state.grade, subject: state.subject, lang: state.lang, type: $("qtype").value,
+    question: $("question").value, reference: $("reference").value, student: $("student").value
+  };
+  if (!input.student.trim() && !input.reference.trim() && !input.question.trim()) {
+    showError("請先輸入題目、參考答案或學生答案。"); return null;
+  }
+  const typeGuess = input.type === "auto" ? inferType(input.subject, input.question, input.reference, input.student) : input.type;
+  if (typeGuess !== "essay" && !input.reference.trim()) {
+    showError("請輸入參考答案。（文章題可以不填參考答案，請把題型選為「文章」。）"); return null;
+  }
+  if (!input.student.trim()) { showError("請輸入學生答案。"); return null; }
+  const res = checkAnswer(input);
+  renderResult(res);
+  return res;
+}
+
+const STATUS_TEXT = {
+  zh: { correct:"正確", partial:"部分正確", wrong:"不正確", empty:"未作答", essay:"文章建議" },
+  en: { correct:"Correct", partial:"Partly correct", wrong:"Incorrect", empty:"No answer", essay:"Writing feedback" }
+};
+
+function renderResult(r){
+  const t = T[r.lang], b = r.band, st = STATUS_TEXT[r.lang];
+  const zhUI = r.lang === "zh";
+  let html = "";
+  const typeName = (zhUI ? TYPE_NAMES : TYPE_NAMES_EN)[r.type] + (r.inferred ? " " + t.autoNote : "");
+  const meta = zhUI
+    ? t.gradeLabel(r.grade) + "　·　科目：" + t.subjectLabel(r.subject) + "　·　" + t.typeLabel + "：" + typeName + "　·　建議語言：中文"
+    : t.gradeLabel(r.grade) + " · Subject: " + t.subjectLabel(r.subject) + " · " + t.typeLabel + ": " + typeName + " · Feedback language: English";
+  const badgeClass = r.essay ? "essay" : (r.status === "correct" ? "correct" : r.status === "partial" ? "partial" : "wrong");
+  const badgeText = r.essay ? st.essay : (st[r.status] || r.status);
+  html += '<div class="result-head"><span class="badge ' + badgeClass + '" id="status-badge" data-status="' + (r.essay ? "essay" : r.status) + '">' + esc(badgeText) + '</span><span class="meta" id="result-meta">' + esc(meta) + '</span></div>';
+
+  const colon = zhUI ? "：" : ": ";
+  if (r.question) html += '<p><strong>' + esc(t.qLabel) + colon + '</strong>' + esc(r.question) + '</p>';
+  html += '<p><strong>' + esc(t.stuLabel) + colon + '</strong>' + (r.essay ? '' : esc(r.student)) + '</p>';
+  if (r.essay) html += '<div class="essay-text">' + esc(r.student) + '</div>';
+
+  if (r.essay) {
+    if (r.status === "empty") {
+      html += '<div class="block problem">' + esc(t.noAnswer[b]) + '</div>';
+    } else {
+      html += '<div class="stats">' + r.stats.map(function(s){ return '<span class="stat"><strong>' + esc(s.label) + colon + '</strong>' + esc(s.value) + '</span>'; }).join("") + '</div>';
+      html += '<div class="block tips"><h3>' + esc(t.hImprove) + '</h3><ol class="improve" id="improve-list">' +
+        r.items.map(function(it){ return '<li>' + esc(it.text) + '<span class="ex">' + esc(it.ex) + '</span></li>'; }).join("") + '</ol></div>';
+      if (r.reference) {
+        html += '<div class="block ref"><h3>' + esc(r.lang === "en" ? "Model writing (for reference)" : "參考文章（供參考）") + '</h3><div class="essay-text">' + esc(r.reference) + '</div></div>';
+      }
+      html += '<p class="disclaimer">' + esc(r.lang === "en"
+        ? "Word-count ranges are suggestions for reference only, not official standards. Automatic checks cannot fully judge ideas or content; please review with the teacher."
+        : "字數範圍只是「建議參考」，並非官方標準。自動檢查未能完全判斷內容和意思，請老師或家長再看看。") + '</p>';
+    }
+  } else {
+    const msg = r.status === "correct" ? t.correct[b] : r.status === "partial" ? t.partial[b] : r.status === "empty" ? t.noAnswer[b] : t.wrong[b];
+    html += '<div class="block ' + (r.status === "correct" ? "praise" : "problem") + '" id="status-msg">' + esc(msg) + '</div>';
+    if (r.problems && r.problems.length) {
+      html += '<div class="block problem"><h3>' + esc(t.hProblem) + '</h3><ul id="problem-list">' + r.problems.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join("") + '</ul></div>';
+    }
+    if (r.showRef && r.reference) {
+      html += '<div class="block ref"><h3>' + esc(t.refLabel) + '</h3>' + esc(r.reference) + '</div>';
+    }
+    if (r.steps && r.steps.length) {
+      html += '<div class="block steps"><h3>' + esc(t.hSteps) + '</h3><ol id="steps-list">' + r.steps.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join("") + '</ol></div>';
+    }
+    if (r.tips && r.tips.length) {
+      html += '<div class="block tips"><h3>' + esc(r.status === "correct" ? t.hTips : (r.lang === "en" ? "Suggestions" : "建議")) + '</h3><ul id="tips-list">' + r.tips.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join("") + '</ul></div>';
+    }
+  }
+  $("result-body").innerHTML = html;
+  $("result").classList.remove("hidden");
+  $("result").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+
+document.addEventListener("DOMContentLoaded", function(){
+  renderChoices();
+  renderExamples();
+  $("check-btn").addEventListener("click", runCheck);
+  $("clear-btn").addEventListener("click", function(){
+    $("question").value = ""; $("reference").value = ""; $("student").value = "";
+    $("qtype").value = "auto";
+    $("result").classList.add("hidden"); $("error").classList.add("hidden");
+  });
+  $("print-btn").addEventListener("click", function(){ window.print(); });
+});
+
+// 供測試使用
+window.PrimaryCoach = { checkAnswer: checkAnswer, inferType: inferType, parseNumeric: parseNumeric, splitAlternatives: splitAlternatives, normText: normText, state: state, LENGTH_GUIDE: LENGTH_GUIDE, loadExample: loadExample, runCheck: runCheck };
+</script>
+</body>
+</html>
